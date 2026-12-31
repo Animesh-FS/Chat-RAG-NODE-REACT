@@ -54,7 +54,7 @@ app.post("/upload", upload.single("pdf"), async (req, res, next) => {
 
         const chunksEmbedding = []
         for (const chunk of chunks) {
-            const embedding = await createEmbedded(chunks)
+            const embedding = await createEmbedded(chunk)
 
             chunksEmbedding.push({
                 text: chunk,
@@ -65,13 +65,13 @@ app.post("/upload", upload.single("pdf"), async (req, res, next) => {
         const question = req.body.question ?? '';
         const questionEmbedded = await createEmbedded(question);
 
-        let bestChunk=null;
-        let bestScore=-Infinity;
+        let bestChunk = null;
+        let bestScore = -Infinity;
 
-        for(const item of chunksEmbedding){
-            let score = cosineSimilarity(questionEmbedded,item.embedding)
+        for (const item of chunksEmbedding) {
+            let score = cosineSimilarity(questionEmbedded, item.embedding)
 
-            if(score  > bestChunk){
+            if (score > bestScore) {
                 bestChunk = item.text;
                 bestScore = score
             }
@@ -80,7 +80,18 @@ app.post("/upload", upload.single("pdf"), async (req, res, next) => {
 
         const response = await ai.models.generateContent({
             model: 'gemini-3.5-flash-lite',
-            contents: `Answer of the question using context: ${bestChunk}`
+            contents: `
+            Answer the question using the provided context.
+
+        Context:
+        ${bestChunk}
+
+        Question:
+        ${question}
+
+        If the answer is not available in the context,
+        say that you don't know.
+        `
         })
 
         res.json({
